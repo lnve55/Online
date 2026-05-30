@@ -7,7 +7,10 @@ GatewayIntentBits
 require("dotenv").config();
 
 const client = new Client({
-intents: [GatewayIntentBits.Guilds]
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMessages
+    ]
 });
 
 client.commands = new Collection();
@@ -15,8 +18,12 @@ client.commands = new Collection();
 require("./handlers/commandHandler")(client);
 require("./handlers/eventHandler")(client);
 
-process.on("unhandledRejection", console.error);
-process.on("uncaughtException", console.error);
-process.on("uncaughtExceptionMonitor", console.error);
+process.on("unhandledRejection", (err) => {
+    console.error("[unhandledRejection]", err);
+});
+
+process.on("uncaughtException", (err) => {
+    console.error("[uncaughtException]", err);
+});
 
 client.login(process.env.DISCORD_TOKEN);

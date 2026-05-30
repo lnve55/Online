@@ -52,7 +52,8 @@ module.exports = {
             const fireAt = Date.now() + ms;
             const timerId = setTimeout(async () => {
                 try {
-                    await interaction.channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
+                    const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
+                    if (channel) await channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
                 } catch {}
                 removeTimer(interaction.user.id, id);
             }, ms);
@@ -63,7 +64,8 @@ module.exports = {
         } else {
             const intervalId = setInterval(async () => {
                 try {
-                    await interaction.channel.send(`🔔 <@${interaction.user.id}> Reminder: **${message}**`);
+                    const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
+                    if (channel) await channel.send(`🔔 <@${interaction.user.id}> Reminder: **${message}**`);
                 } catch {}
             }, ms);
 

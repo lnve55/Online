@@ -42,7 +42,8 @@ module.exports = {
 
         const timerId = setTimeout(async () => {
             try {
-                await interaction.channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
+                const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
+                if (channel) await channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
             } catch {}
             removeTimer(interaction.user.id, id);
         }, ms);
