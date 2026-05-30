@@ -12,10 +12,10 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Start Bot"
+args = "Start application"
 
 [[workflows.workflow]]
-name = "Start Bot"
+name = "Start application"
 author = "agent"
 
 [[workflows.workflow.tasks]]
