@@ -44,6 +44,10 @@ module.exports = {
                 .setRequired(true))),
 
     async execute(interaction) {
+        if (interaction.guild.ownerId !== interaction.user.id) {
+            return interaction.reply({ content: "Only the server owner can use this command.", ephemeral: true });
+        }
+
         const sub = interaction.options.getSubcommand();
 
         if (sub === "block-words") {
