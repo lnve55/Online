@@ -1,6 +1,7 @@
 const { SlashCommandBuilder } = require("discord.js");
-const { getReminders } = require("../utils/reminders");
+const { addTimer, removeTimer } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
+const { randomUUID } = require("crypto");
 
 module.exports = {
     name: "remind",
@@ -29,18 +30,18 @@ module.exports = {
         }
 
         const label = formatTime(timeStr);
-        await interaction.reply(`Got it, <@${interaction.user.id}>! I'll remind you in **${label}**.`);
+        const id = randomUUID();
+        const fireAt = Date.now() + ms;
 
-        const entry = getReminders(interaction.user.id);
-        const timer = setTimeout(async () => {
+        const timerId = setTimeout(async () => {
             try {
-                await interaction.channel.send(
-                    `⏰ <@${interaction.user.id}> Reminder: **${message}**`
-                );
+                await interaction.channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
             } catch {}
-            entry.timers = entry.timers.filter(t => t !== timer);
+            removeTimer(interaction.user.id, id);
         }, ms);
 
-        entry.timers.push(timer);
+        addTimer(interaction.user.id, { id, message, fireAt, timerId });
+
+        await interaction.reply(`Got it, <@${interaction.user.id}>! I'll remind you in **${label}**.`);
     }
 };

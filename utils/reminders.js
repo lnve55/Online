@@ -1,20 +1,40 @@
-const reminders = new Map();
+const store = new Map();
+
+function getEntry(userId) {
+    if (!store.has(userId)) {
+        store.set(userId, { timers: [], intervals: [] });
+    }
+    return store.get(userId);
+}
+
+function addTimer(userId, { id, message, fireAt, timerId }) {
+    const entry = getEntry(userId);
+    entry.timers.push({ id, message, fireAt, timerId });
+}
+
+function addInterval(userId, { id, message, intervalMs, startedAt, intervalId }) {
+    const entry = getEntry(userId);
+    entry.intervals.push({ id, message, intervalMs, startedAt, intervalId });
+}
+
+function removeTimer(userId, id) {
+    if (!store.has(userId)) return;
+    const entry = store.get(userId);
+    entry.timers = entry.timers.filter(t => t.id !== id);
+}
 
 function getReminders(userId) {
-    if (!reminders.has(userId)) {
-        reminders.set(userId, { timers: [], intervals: [] });
-    }
-    return reminders.get(userId);
+    return store.get(userId) || { timers: [], intervals: [] };
 }
 
 function clearReminders(userId) {
-    if (!reminders.has(userId)) return 0;
-    const { timers, intervals } = reminders.get(userId);
-    timers.forEach(t => clearTimeout(t));
-    intervals.forEach(i => clearInterval(i));
+    if (!store.has(userId)) return 0;
+    const { timers, intervals } = store.get(userId);
+    timers.forEach(t => clearTimeout(t.timerId));
+    intervals.forEach(i => clearInterval(i.intervalId));
     const total = timers.length + intervals.length;
-    reminders.delete(userId);
+    store.delete(userId);
     return total;
 }
 
-module.exports = { getReminders, clearReminders };
+module.exports = { addTimer, addInterval, removeTimer, getReminders, clearReminders };

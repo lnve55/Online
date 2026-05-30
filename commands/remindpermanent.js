@@ -1,6 +1,7 @@
 const { SlashCommandBuilder } = require("discord.js");
-const { getReminders } = require("../utils/reminders");
+const { addInterval } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
+const { randomUUID } = require("crypto");
 
 module.exports = {
     name: "remindpermanent",
@@ -29,19 +30,24 @@ module.exports = {
         }
 
         const label = formatTime(intervalStr);
-        await interaction.reply(
-            `🔁 <@${interaction.user.id}> Permanent reminder set! I'll ping you every **${label}**.\nUse \`/clearreminder\` to stop it.`
-        );
+        const id = randomUUID();
 
-        const entry = getReminders(interaction.user.id);
-        const interval = setInterval(async () => {
+        const intervalId = setInterval(async () => {
             try {
-                await interaction.channel.send(
-                    `🔔 <@${interaction.user.id}> Reminder: **${message}**`
-                );
+                await interaction.channel.send(`🔔 <@${interaction.user.id}> Reminder: **${message}**`);
             } catch {}
         }, ms);
 
-        entry.intervals.push(interval);
+        addInterval(interaction.user.id, {
+            id,
+            message,
+            intervalMs: ms,
+            startedAt: Date.now(),
+            intervalId
+        });
+
+        await interaction.reply(
+            `🔁 <@${interaction.user.id}> Permanent reminder set! I'll ping you every **${label}**.\nUse \`/clearreminder\` to stop it.`
+        );
     }
 };
