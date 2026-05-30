@@ -45,4 +45,25 @@ function clearReminders(userId) {
     return total;
 }
 
-module.exports = { MAX_REMINDERS, countReminders, addTimer, addInterval, removeTimer, getReminders, clearReminders };
+function clearSingle(userId, number) {
+    if (!store.has(userId)) return null;
+    const entry = store.get(userId);
+    const all = [
+        ...entry.timers.map(t => ({ ...t, kind: "timer" })),
+        ...entry.intervals.map(i => ({ ...i, kind: "interval" }))
+    ];
+    const target = all[number - 1];
+    if (!target) return null;
+
+    if (target.kind === "timer") {
+        clearTimeout(target.timerId);
+        entry.timers = entry.timers.filter(t => t.id !== target.id);
+    } else {
+        clearInterval(target.intervalId);
+        entry.intervals = entry.intervals.filter(i => i.id !== target.id);
+    }
+
+    return target;
+}
+
+module.exports = { MAX_REMINDERS, countReminders, addTimer, addInterval, removeTimer, getReminders, clearReminders, clearSingle };
