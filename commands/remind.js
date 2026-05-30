@@ -85,7 +85,37 @@ module.exports = {
         }
 
         if (id === "remind_clearall") {
+            const { timers, intervals } = getReminders(interaction.user.id);
+            const total = timers.length + intervals.length;
+            const confirmRow = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId("remind_clearall_yes")
+                    .setLabel(`✅ Yes, clear all ${total}`)
+                    .setStyle(ButtonStyle.Danger),
+                new ButtonBuilder()
+                    .setCustomId("remind_clearall_cancel")
+                    .setLabel("❌ Cancel")
+                    .setStyle(ButtonStyle.Secondary)
+            );
+            await interaction.update({
+                embeds: [
+                    new EmbedBuilder()
+                        .setTitle("🗑 Clear All Reminders?")
+                        .setDescription(`This will permanently cancel all **${total}** of your active reminder(s). Are you sure?`)
+                        .setColor(0xed4245)
+                ],
+                components: [confirmRow]
+            });
+            return;
+        }
+
+        if (id === "remind_clearall_yes") {
             clearReminders(interaction.user.id);
+            await interaction.update(buildPanel(interaction.user.id));
+            return;
+        }
+
+        if (id === "remind_clearall_cancel") {
             await interaction.update(buildPanel(interaction.user.id));
             return;
         }
