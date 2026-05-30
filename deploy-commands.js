@@ -12,6 +12,7 @@ if (!token || !clientId) {
 }
 
 const register = ["help", "remind", "automod"];
+// automod.js exports as "modtools" to avoid Discord's reserved "automod" name
 const commands = register.map(name => {
     const command = require(path.join(__dirname, "commands", name));
     return command.data.toJSON();

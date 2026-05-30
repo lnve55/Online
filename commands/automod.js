@@ -8,9 +8,9 @@ const {
 } = require("discord.js");
 
 module.exports = {
-    name: "automod",
+    name: "modtools",
     data: new SlashCommandBuilder()
-        .setName("automod")
+        .setName("modtools")
         .setDescription("Manage AutoMod rules for this server")
         .addSubcommand(sub => sub
             .setName("block-words")
