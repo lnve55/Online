@@ -10,8 +10,9 @@ module.exports = (client) => {
 
     for (const file of commandFiles) {
         const command = require(path.join(commandsPath, file));
-        if (command.name) {
-            client.commands.set(command.name, command);
+        const name = command.data ? command.data.name : command.name;
+        if (name) {
+            client.commands.set(name, command);
         }
     }
 };

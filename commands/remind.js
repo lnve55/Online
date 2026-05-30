@@ -1,0 +1,46 @@
+const { SlashCommandBuilder } = require("discord.js");
+const { getReminders } = require("../utils/reminders");
+const { parseTime, formatTime } = require("../utils/parseTime");
+
+module.exports = {
+    name: "remind",
+    data: new SlashCommandBuilder()
+        .setName("remind")
+        .setDescription("Set a reminder — pings you in this channel when the timer ends")
+        .addStringOption(opt =>
+            opt.setName("time")
+                .setDescription("Duration (e.g. 10s, 5m, 2h, 1d)")
+                .setRequired(true))
+        .addStringOption(opt =>
+            opt.setName("message")
+                .setDescription("What to remind you about")
+                .setRequired(true)),
+
+    async execute(interaction) {
+        const timeStr = interaction.options.getString("time");
+        const message = interaction.options.getString("message");
+        const ms = parseTime(timeStr);
+
+        if (!ms) {
+            return interaction.reply({
+                content: "Invalid time format. Use something like `10s`, `5m`, `2h`, or `1d`.",
+                ephemeral: true
+            });
+        }
+
+        const label = formatTime(timeStr);
+        await interaction.reply(`Got it, <@${interaction.user.id}>! I'll remind you in **${label}**.`);
+
+        const entry = getReminders(interaction.user.id);
+        const timer = setTimeout(async () => {
+            try {
+                await interaction.channel.send(
+                    `⏰ <@${interaction.user.id}> Reminder: **${message}**`
+                );
+            } catch {}
+            entry.timers = entry.timers.filter(t => t !== timer);
+        }, ms);
+
+        entry.timers.push(timer);
+    }
+};
