@@ -12,7 +12,6 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName("automod")
         .setDescription("Manage AutoMod rules for this server")
-        .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
         .addSubcommand(sub => sub
             .setName("block-words")
             .setDescription("Create a rule that blocks specific keywords")
