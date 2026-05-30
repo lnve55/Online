@@ -11,7 +11,7 @@ if (!token || !clientId) {
     process.exit(1);
 }
 
-const register = ["help", "remind"];
+const register = ["help", "remind", "automod"];
 const commands = register.map(name => {
     const command = require(path.join(__dirname, "commands", name));
     return command.data.toJSON();
