@@ -5,7 +5,6 @@ module.exports = {
         if (interaction.isChatInputCommand()) {
             const command = interaction.client.commands.get(interaction.commandName);
             if (!command) return;
-
             try {
                 await command.execute(interaction);
             } catch (err) {
@@ -20,31 +19,27 @@ module.exports = {
             return;
         }
 
-        if (interaction.isButton()) {
-            if (interaction.customId.startsWith("interface_")) {
-                const command = interaction.client.commands.get("interface");
-                if (command?.handleButton) {
-                    try {
-                        await command.handleButton(interaction);
-                    } catch (err) {
-                        console.error(err);
-                        await interaction.reply({ content: "Something went wrong.", ephemeral: true }).catch(() => {});
-                    }
+        if (interaction.isButton() && interaction.customId.startsWith("remind_")) {
+            const command = interaction.client.commands.get("remind");
+            if (command?.handleButton) {
+                try {
+                    await command.handleButton(interaction);
+                } catch (err) {
+                    console.error(err);
+                    await interaction.reply({ content: "Something went wrong.", ephemeral: true }).catch(() => {});
                 }
             }
             return;
         }
 
-        if (interaction.isModalSubmit()) {
-            if (interaction.customId.startsWith("interface_modal_")) {
-                const command = interaction.client.commands.get("interface");
-                if (command?.handleModal) {
-                    try {
-                        await command.handleModal(interaction);
-                    } catch (err) {
-                        console.error(err);
-                        await interaction.reply({ content: "Something went wrong.", ephemeral: true }).catch(() => {});
-                    }
+        if (interaction.isModalSubmit() && interaction.customId.startsWith("remind_modal_")) {
+            const command = interaction.client.commands.get("remind");
+            if (command?.handleModal) {
+                try {
+                    await command.handleModal(interaction);
+                } catch (err) {
+                    console.error(err);
+                    await interaction.reply({ content: "Something went wrong.", ephemeral: true }).catch(() => {});
                 }
             }
             return;

@@ -1,55 +1,161 @@
-const { SlashCommandBuilder } = require("discord.js");
-const { addTimer, removeTimer, countReminders, MAX_REMINDERS } = require("../utils/reminders");
+const {
+    SlashCommandBuilder,
+    EmbedBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    ModalBuilder,
+    TextInputBuilder,
+    TextInputStyle
+} = require("discord.js");
+const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearReminders, MAX_REMINDERS } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
 const { randomUUID } = require("crypto");
+
+function buildPanel(userId) {
+    const { timers, intervals } = getReminders(userId);
+    const total = timers.length + intervals.length;
+
+    const embed = new EmbedBuilder()
+        .setTitle("⏰ Reminder Panel")
+        .setColor(0x5865f2)
+        .setDescription(`You have **${total}/${MAX_REMINDERS}** active reminder(s).`)
+        .setFooter({ text: "Use the buttons below to manage your reminders" })
+        .setTimestamp();
+
+    if (timers.length > 0) {
+        embed.addFields({
+            name: "One-Time",
+            value: timers.map((t, i) =>
+                `**${i + 1}.** ${t.message} — <t:${Math.floor(t.fireAt / 1000)}:R>`
+            ).join("\n")
+        });
+    }
+
+    if (intervals.length > 0) {
+        embed.addFields({
+            name: "Permanent",
+            value: intervals.map((iv, i) =>
+                `**${timers.length + i + 1}.** ${iv.message} — every ${formatTime(String(iv.intervalMs / 1000) + "s")}`
+            ).join("\n")
+        });
+    }
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("remind_once")
+            .setLabel("⏰ Once")
+            .setStyle(ButtonStyle.Primary)
+            .setDisabled(total >= MAX_REMINDERS),
+        new ButtonBuilder()
+            .setCustomId("remind_permanent")
+            .setLabel("🔁 Permanent")
+            .setStyle(ButtonStyle.Primary)
+            .setDisabled(total >= MAX_REMINDERS),
+        new ButtonBuilder()
+            .setCustomId("remind_list")
+            .setLabel("📋 List")
+            .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId("remind_clearall")
+            .setLabel("🗑 Clear All")
+            .setStyle(ButtonStyle.Danger)
+            .setDisabled(total === 0)
+    );
+
+    return { embeds: [embed], components: [row], ephemeral: true };
+}
 
 module.exports = {
     name: "remind",
     data: new SlashCommandBuilder()
         .setName("remind")
-        .setDescription("Set a reminder — pings you in this channel when the timer ends")
-        .addStringOption(opt =>
-            opt.setName("time")
-                .setDescription("Duration (e.g. 10s, 5m, 2h, 1d)")
-                .setRequired(true))
-        .addStringOption(opt =>
-            opt.setName("message")
-                .setDescription("What to remind you about")
-                .setRequired(true)),
+        .setDescription("Open the reminder panel"),
 
     async execute(interaction) {
-        if (countReminders(interaction.user.id) >= MAX_REMINDERS) {
-            return interaction.reply({
-                content: `You've hit the limit of **${MAX_REMINDERS} active reminders**. Use \`/clearreminder\` to free some up.`,
-                ephemeral: true
-            });
+        await interaction.reply(buildPanel(interaction.user.id));
+    },
+
+    async handleButton(interaction) {
+        const id = interaction.customId;
+
+        if (id === "remind_list") {
+            await interaction.update(buildPanel(interaction.user.id));
+            return;
         }
 
-        const timeStr = interaction.options.getString("time");
-        const message = interaction.options.getString("message");
+        if (id === "remind_clearall") {
+            clearReminders(interaction.user.id);
+            await interaction.update(buildPanel(interaction.user.id));
+            return;
+        }
+
+        if (id === "remind_once" || id === "remind_permanent") {
+            const type = id === "remind_once" ? "once" : "permanent";
+            const modal = new ModalBuilder()
+                .setCustomId(`remind_modal_${type}`)
+                .setTitle(type === "once" ? "⏰ One-Time Reminder" : "🔁 Permanent Reminder");
+
+            modal.addComponents(
+                new ActionRowBuilder().addComponents(
+                    new TextInputBuilder()
+                        .setCustomId("modal_time")
+                        .setLabel("Duration (e.g. 10s, 5m, 2h, 1d)")
+                        .setStyle(TextInputStyle.Short)
+                        .setPlaceholder("5m")
+                        .setRequired(true)
+                ),
+                new ActionRowBuilder().addComponents(
+                    new TextInputBuilder()
+                        .setCustomId("modal_message")
+                        .setLabel("What to remind you about")
+                        .setStyle(TextInputStyle.Short)
+                        .setPlaceholder("Take a break")
+                        .setRequired(true)
+                )
+            );
+
+            await interaction.showModal(modal);
+        }
+    },
+
+    async handleModal(interaction) {
+        const type = interaction.customId.replace("remind_modal_", "");
+        const timeStr = interaction.fields.getTextInputValue("modal_time");
+        const message = interaction.fields.getTextInputValue("modal_message");
         const ms = parseTime(timeStr);
 
         if (!ms) {
-            return interaction.reply({
-                content: "Invalid time format. Use something like `10s`, `5m`, `2h`, or `1d`.",
-                ephemeral: true
-            });
+            return interaction.reply({ content: "Invalid time format. Use `10s`, `5m`, `2h`, or `1d`.", ephemeral: true });
         }
 
+        if (countReminders(interaction.user.id) >= MAX_REMINDERS) {
+            return interaction.reply({ content: `You've hit the **${MAX_REMINDERS} reminder** limit. Clear some first.`, ephemeral: true });
+        }
+
+        const uid = randomUUID();
         const label = formatTime(timeStr);
-        const id = randomUUID();
-        const fireAt = Date.now() + ms;
 
-        const timerId = setTimeout(async () => {
-            try {
-                const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
-                if (channel) await channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
-            } catch {}
-            removeTimer(interaction.user.id, id);
-        }, ms);
-
-        addTimer(interaction.user.id, { id, message, fireAt, timerId });
-
-        await interaction.reply(`Got it, <@${interaction.user.id}>! I'll remind you in **${label}**.`);
+        if (type === "once") {
+            const fireAt = Date.now() + ms;
+            const timerId = setTimeout(async () => {
+                try {
+                    const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
+                    if (channel) await channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
+                } catch {}
+                removeTimer(interaction.user.id, uid);
+            }, ms);
+            addTimer(interaction.user.id, { id: uid, message, fireAt, timerId });
+            await interaction.reply({ content: `Got it! I'll remind you in **${label}**.`, ephemeral: true });
+        } else {
+            const intervalId = setInterval(async () => {
+                try {
+                    const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
+                    if (channel) await channel.send(`🔔 <@${interaction.user.id}> Reminder: **${message}**`);
+                } catch {}
+            }, ms);
+            addInterval(interaction.user.id, { id: uid, message, intervalMs: ms, startedAt: Date.now(), intervalId });
+            await interaction.reply({ content: `🔁 Permanent reminder set! Every **${label}**.`, ephemeral: true });
+        }
     }
 };
