@@ -1,10 +1,18 @@
 const store = new Map();
 
+const MAX_REMINDERS = 10;
+
 function getEntry(userId) {
     if (!store.has(userId)) {
         store.set(userId, { timers: [], intervals: [] });
     }
     return store.get(userId);
+}
+
+function countReminders(userId) {
+    const entry = store.get(userId);
+    if (!entry) return 0;
+    return entry.timers.length + entry.intervals.length;
 }
 
 function addTimer(userId, { id, message, fireAt, timerId }) {
@@ -37,4 +45,4 @@ function clearReminders(userId) {
     return total;
 }
 
-module.exports = { addTimer, addInterval, removeTimer, getReminders, clearReminders };
+module.exports = { MAX_REMINDERS, countReminders, addTimer, addInterval, removeTimer, getReminders, clearReminders };

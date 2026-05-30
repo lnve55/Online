@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require("discord.js");
-const { addInterval } = require("../utils/reminders");
+const { addInterval, countReminders, MAX_REMINDERS } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
 const { randomUUID } = require("crypto");
 
@@ -18,6 +18,13 @@ module.exports = {
                 .setRequired(true)),
 
     async execute(interaction) {
+        if (countReminders(interaction.user.id) >= MAX_REMINDERS) {
+            return interaction.reply({
+                content: `You've hit the limit of **${MAX_REMINDERS} active reminders**. Use \`/clearreminder\` to free some up.`,
+                ephemeral: true
+            });
+        }
+
         const intervalStr = interaction.options.getString("interval");
         const message = interaction.options.getString("message");
         const ms = parseTime(intervalStr);
