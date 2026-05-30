@@ -3,8 +3,14 @@ Client,
 Collection,
 GatewayIntentBits
 } = require("discord.js");
+const http = require("http");
 
 require("dotenv").config();
+
+http.createServer((_, res) => {
+    res.writeHead(200);
+    res.end("OK");
+}).listen(8080);
 
 const client = new Client({
     intents: [
