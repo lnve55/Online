@@ -10,7 +10,7 @@ module.exports = {
         client.user.setPresence({
             activities: [
                 {
-                    name: "Unknown",
+                    name: "Streaming in Unknown",
                     type: ActivityType.Streaming,
                     url: "https://www.twitch.tv/unknown"
                 }
