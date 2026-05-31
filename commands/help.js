@@ -12,6 +12,13 @@ module.exports = {
             .setTitle("Commands")
             .addFields(
                 {
+                    name: "Fun",
+                    value: [
+                        "`/8ball <question>` — Ask the magic 8-ball",
+                        "`/coinflip` — Flip a coin",
+                    ].join("\n")
+                },
+                {
                     name: "Reminders",
                     value: [
                         "`/remind` — Open the reminder panel (once or repeating)",
@@ -21,6 +28,7 @@ module.exports = {
                     name: "Utility",
                     value: [
                         "`/invite` — Get a link to add Klein to another server",
+                        "`/support` — Join the Klein support server",
                         "`/stats` — Bot uptime, servers, memory and versions",
                         "`/ping` — Check bot latency",
                         "`/serverinfo` — Show server details",
