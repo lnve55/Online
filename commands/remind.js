@@ -4,12 +4,13 @@ const {
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
+    StringSelectMenuBuilder,
     ModalBuilder,
     TextInputBuilder,
     TextInputStyle,
     MessageFlags
 } = require("discord.js");
-const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearReminders, MAX_REMINDERS } = require("../utils/reminders");
+const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearReminders, clearSingleById, MAX_REMINDERS } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
 const { randomUUID } = require("crypto");
 
@@ -61,7 +62,7 @@ function buildPanel(userId, notice = null) {
         });
     }
 
-    const row = new ActionRowBuilder().addComponents(
+    const mainRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("remind_once")
             .setLabel("Once")
@@ -83,7 +84,32 @@ function buildPanel(userId, notice = null) {
             .setDisabled(total === 0)
     );
 
-    return { embeds: [embed], components: [row], flags: MessageFlags.Ephemeral };
+    const components = [mainRow];
+
+    if (total > 0) {
+        const options = [
+            ...timers.map((t, i) => ({
+                label: `${i + 1}. ${t.message.slice(0, 90)}`,
+                description: "One-time reminder",
+                value: `timer_${t.id}`
+            })),
+            ...intervals.map((iv, i) => ({
+                label: `${timers.length + i + 1}. ${iv.message.slice(0, 90)}`,
+                description: `Repeating — every ${formatTime(String(iv.intervalMs / 1000) + "s")}`,
+                value: `interval_${iv.id}`
+            }))
+        ];
+
+        const cancelRow = new ActionRowBuilder().addComponents(
+            new StringSelectMenuBuilder()
+                .setCustomId("remind_cancel_select")
+                .setPlaceholder("Cancel a reminder...")
+                .addOptions(options)
+        );
+        components.push(cancelRow);
+    }
+
+    return { embeds: [embed], components, flags: MessageFlags.Ephemeral };
 }
 
 module.exports = {
@@ -170,9 +196,23 @@ module.exports = {
         }
     },
 
+    async handleSelect(interaction) {
+        const value = interaction.values[0];
+        const underscoreIdx = value.indexOf("_");
+        const kind = value.slice(0, underscoreIdx);
+        const id = value.slice(underscoreIdx + 1);
+
+        const removed = clearSingleById(interaction.user.id, kind, id);
+        const notice = removed
+            ? `Cancelled: **${removed.message}**`
+            : "That reminder wasn't found — it may have already fired.";
+
+        await interaction.update(buildPanel(interaction.user.id, notice));
+    },
+
     async handleModal(interaction) {
         // Acknowledge FIRST — if another bot instance already claimed this interaction,
-        // this will throw and we exit before ever setting a timer (prevents double DMs).
+        // this throws immediately and we exit before setting any timer (prevents double DMs).
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const type = interaction.customId.replace("remind_modal_", "");

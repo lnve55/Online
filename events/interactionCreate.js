@@ -47,6 +47,21 @@ module.exports = {
             }
         }
 
+        if (interaction.isStringSelectMenu()) {
+            if (interaction.customId === "remind_cancel_select") {
+                const command = interaction.client.commands.get("remind");
+                if (command?.handleSelect) {
+                    try {
+                        await command.handleSelect(interaction);
+                    } catch (err) {
+                        console.error(err);
+                        await interaction.reply({ content: "Something went wrong.", ephemeral: true }).catch(() => {});
+                    }
+                }
+                return;
+            }
+        }
+
         if (interaction.isModalSubmit() && interaction.customId.startsWith("remind_modal_")) {
             const command = interaction.client.commands.get("remind");
             if (command?.handleModal) {
