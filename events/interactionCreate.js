@@ -19,17 +19,32 @@ module.exports = {
             return;
         }
 
-        if (interaction.isButton() && interaction.customId.startsWith("remind_")) {
-            const command = interaction.client.commands.get("remind");
-            if (command?.handleButton) {
-                try {
-                    await command.handleButton(interaction);
-                } catch (err) {
-                    console.error(err);
-                    await interaction.reply({ content: "Something went wrong.", ephemeral: true }).catch(() => {});
+        if (interaction.isButton()) {
+            if (interaction.customId.startsWith("remind_")) {
+                const command = interaction.client.commands.get("remind");
+                if (command?.handleButton) {
+                    try {
+                        await command.handleButton(interaction);
+                    } catch (err) {
+                        console.error(err);
+                        await interaction.reply({ content: "Something went wrong.", ephemeral: true }).catch(() => {});
+                    }
                 }
+                return;
             }
-            return;
+
+            if (interaction.customId.startsWith("poll_")) {
+                const command = interaction.client.commands.get("poll");
+                if (command?.handleButton) {
+                    try {
+                        await command.handleButton(interaction);
+                    } catch (err) {
+                        console.error(err);
+                        await interaction.reply({ content: "Something went wrong with the poll.", ephemeral: true }).catch(() => {});
+                    }
+                }
+                return;
+            }
         }
 
         if (interaction.isModalSubmit() && interaction.customId.startsWith("remind_modal_")) {

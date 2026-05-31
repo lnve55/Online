@@ -8,29 +8,38 @@ module.exports = {
 
     async execute(interaction) {
         const embed = new EmbedBuilder()
-            .setTitle("📋 Commands")
             .setColor(0x5865f2)
+            .setTitle("Commands")
             .addFields(
                 {
-                    name: "⏰ Reminders",
+                    name: "Reminders",
                     value: [
-                        "`/remindme` — Set a reminder (choose once or permanent from a menu)",
-                        "`/remind` — One-time reminder — pings you when the timer ends",
-                        "`/remindpermanent` — Repeating reminder — pings you every interval",
-                        "`/remindlist` — View all your active reminders",
-                        "`/clearreminder` — Cancel one or all of your reminders",
+                        "`/remind` — Open the reminder panel (once or repeating)",
                     ].join("\n")
                 },
                 {
-                    name: "🔧 General",
+                    name: "Utility",
                     value: [
-                        "`/help` — Show this list",
-                        "`/interface` — Open the interactive reminder panel",
+                        "`/ping` — Check bot latency",
+                        "`/serverinfo` — Show server details",
+                        "`/userinfo [user]` — Show a user's profile",
+                        "`/avatar [user]` — Get a user's full-size avatar",
+                        "`/poll <question>` — Create a live yes/no poll",
                     ].join("\n")
+                },
+                {
+                    name: "Moderation",
+                    value: [
+                        "`/purge <amount> [user]` — Bulk delete messages (requires Manage Messages)",
+                    ].join("\n")
+                },
+                {
+                    name: "Time Format",
+                    value: "`10s` · `5m` · `2h` · `1d`",
+                    inline: false
                 }
             )
-            .addFields({ name: "⏱ Time Format", value: "`10s` · `5m` · `2h` · `1d`" })
-            .setFooter({ text: "Max 10 active reminders per user" })
+            .setFooter({ text: "Klein" })
             .setTimestamp();
 
         await interaction.reply({ embeds: [embed], ephemeral: true });
