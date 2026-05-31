@@ -13,53 +13,77 @@ const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearR
 const { parseTime, formatTime } = require("../utils/parseTime");
 const { randomUUID } = require("crypto");
 
+function buildSlotBar(total, max) {
+    const filled = "█".repeat(total);
+    const empty = "░".repeat(max - total);
+    return `\`${filled}${empty}\``;
+}
+
 function buildPanel(userId) {
     const { timers, intervals } = getReminders(userId);
     const total = timers.length + intervals.length;
+    const remaining = MAX_REMINDERS - total;
+
+    const slotBar = buildSlotBar(total, MAX_REMINDERS);
+
+    let desc = `${slotBar}  **${total} / ${MAX_REMINDERS}** slots used\n`;
+    if (total === 0) {
+        desc += "\n**No reminders set.**\nHit **Once** for a one-time ping or **Permanent** for a recurring one.";
+    } else if (remaining === 0) {
+        desc += "\n⚠️ All slots full — clear one to add more.";
+    } else {
+        desc += `\n${remaining} slot${remaining !== 1 ? "s" : ""} remaining`;
+    }
 
     const embed = new EmbedBuilder()
-        .setTitle("⏰ Reminder Panel")
         .setColor(0x5865f2)
-        .setDescription(`You have **${total}/${MAX_REMINDERS}** active reminder(s).`)
-        .setFooter({ text: "Use the buttons below to manage your reminders" })
-        .setTimestamp();
+        .setTitle("⏰  Reminder Panel")
+        .setDescription(desc)
+        .setTimestamp()
+        .setFooter({ text: "Klein" });
 
     if (timers.length > 0) {
         embed.addFields({
-            name: "One-Time",
-            value: timers.map((t, i) =>
-                `**${i + 1}.** ${t.message} — <t:${Math.floor(t.fireAt / 1000)}:R>`
-            ).join("\n")
+            name: "─────  ⏰  One-Time  ─────",
+            value: timers.map((t, i) => {
+                const ts = Math.floor(t.fireAt / 1000);
+                return `\`${i + 1}\`  **${t.message}**\n　　 ╰ fires <t:${ts}:R>  *(at <t:${ts}:t>)*`;
+            }).join("\n\n")
         });
     }
 
     if (intervals.length > 0) {
         embed.addFields({
-            name: "Permanent",
-            value: intervals.map((iv, i) =>
-                `**${timers.length + i + 1}.** ${iv.message} — every ${formatTime(String(iv.intervalMs / 1000) + "s")}`
-            ).join("\n")
+            name: "─────  🔁  Repeating  ─────",
+            value: intervals.map((iv, i) => {
+                const label = formatTime(String(iv.intervalMs / 1000) + "s");
+                return `\`${timers.length + i + 1}\`  **${iv.message}**\n　　 ╰ every **${label}**`;
+            }).join("\n\n")
         });
     }
 
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("remind_once")
-            .setLabel("⏰ Once")
+            .setLabel("Once")
+            .setEmoji("⏰")
             .setStyle(ButtonStyle.Primary)
             .setDisabled(total >= MAX_REMINDERS),
         new ButtonBuilder()
             .setCustomId("remind_permanent")
-            .setLabel("🔁 Permanent")
+            .setLabel("Permanent")
+            .setEmoji("🔁")
             .setStyle(ButtonStyle.Primary)
             .setDisabled(total >= MAX_REMINDERS),
         new ButtonBuilder()
             .setCustomId("remind_list")
-            .setLabel("📋 List")
+            .setLabel("Refresh")
+            .setEmoji("🔄")
             .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
             .setCustomId("remind_clearall")
-            .setLabel("🗑 Clear All")
+            .setLabel("Clear All")
+            .setEmoji("🗑️")
             .setStyle(ButtonStyle.Danger)
             .setDisabled(total === 0)
     );
