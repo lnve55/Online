@@ -25,6 +25,9 @@ module.exports = {
                         "`/userinfo [user]` — Show a user's profile",
                         "`/avatar [user]` — Get a user's full-size avatar",
                         "`/poll <question>` — Create a live yes/no poll",
+                        "`/timezone set <zone>` — Set your timezone for reminders",
+                        "`/timezone view` — See your current timezone",
+                        "`/timezone clear` — Reset to UTC",
                     ].join("\n")
                 },
                 {

@@ -2,6 +2,14 @@ module.exports = {
     name: "interactionCreate",
 
     async execute(interaction) {
+        if (interaction.isAutocomplete()) {
+            const command = interaction.client.commands.get(interaction.commandName);
+            if (command?.handleAutocomplete) {
+                await command.handleAutocomplete(interaction).catch(console.error);
+            }
+            return;
+        }
+
         if (interaction.isChatInputCommand()) {
             const command = interaction.client.commands.get(interaction.commandName);
             if (!command) return;

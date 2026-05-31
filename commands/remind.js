@@ -12,6 +12,7 @@ const {
 } = require("discord.js");
 const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearReminders, clearSingleById, MAX_REMINDERS } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
+const { getTimezone, formatInTimezone } = require("../utils/timezones");
 const { randomUUID } = require("crypto");
 
 function slotBar(total, max) {
@@ -236,11 +237,16 @@ module.exports = {
         const channelId = interaction.channelId;
 
         async function sendReminder(client, isOnce) {
+            const tz = getTimezone(userId);
+            const timeStr = formatInTimezone(Date.now(), tz);
             const embed = new EmbedBuilder()
                 .setColor(0x5865f2)
                 .setTitle("Reminder")
                 .setDescription(`**${message}**`)
-                .addFields({ name: "Type", value: isOnce ? "One-time" : `Repeating — every ${label}`, inline: true })
+                .addFields(
+                    { name: "Type", value: isOnce ? "One-time" : `Repeating — every ${label}`, inline: true },
+                    { name: "Time", value: `${timeStr} (${tz})`, inline: true }
+                )
                 .setTimestamp()
                 .setFooter({ text: "Klein" });
 
