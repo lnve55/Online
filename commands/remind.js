@@ -6,7 +6,8 @@ const {
     ButtonStyle,
     ModalBuilder,
     TextInputBuilder,
-    TextInputStyle
+    TextInputStyle,
+    Colors
 } = require("discord.js");
 const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearReminders, MAX_REMINDERS } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
@@ -171,35 +172,61 @@ module.exports = {
             const userId = interaction.user.id;
             const channelId = interaction.channelId;
             const timerId = setTimeout(async () => {
+                const embed = new EmbedBuilder()
+                    .setColor(0x5865f2)
+                    .setTitle("⏰ Reminder")
+                    .setDescription(`> ${message}`)
+                    .setFooter({ text: "Klein • One-time reminder" })
+                    .setTimestamp();
                 try {
                     const user = await interaction.client.users.fetch(userId);
-                    await user.send(`⏰ Reminder: **${message}**`);
+                    await user.send({ embeds: [embed] });
                 } catch {
                     try {
                         const channel = await interaction.client.channels.fetch(channelId).catch(() => null);
-                        if (channel) await channel.send(`⏰ <@${userId}> Reminder: **${message}**`);
+                        if (channel) await channel.send({ content: `<@${userId}>`, embeds: [embed] });
                     } catch {}
                 }
                 removeTimer(userId, uid);
             }, ms);
             addTimer(interaction.user.id, { id: uid, message, fireAt, timerId });
-            await interaction.reply({ content: `Got it! I'll remind you in **${label}**. Check your DMs!`, ephemeral: true });
+            await interaction.reply({
+                embeds: [
+                    new EmbedBuilder()
+                        .setColor(0x57f287)
+                        .setDescription(`✅ Reminder set for **${label}** — I'll DM you when it's time.`)
+                ],
+                ephemeral: true
+            });
         } else {
             const userId = interaction.user.id;
             const channelId = interaction.channelId;
             const intervalId = setInterval(async () => {
+                const embed = new EmbedBuilder()
+                    .setColor(0xfee75c)
+                    .setTitle("🔔 Reminder")
+                    .setDescription(`> ${message}`)
+                    .setFooter({ text: "Klein • Repeating reminder" })
+                    .setTimestamp();
                 try {
                     const user = await interaction.client.users.fetch(userId);
-                    await user.send(`🔔 Reminder: **${message}**`);
+                    await user.send({ embeds: [embed] });
                 } catch {
                     try {
                         const channel = await interaction.client.channels.fetch(channelId).catch(() => null);
-                        if (channel) await channel.send(`🔔 <@${userId}> Reminder: **${message}**`);
+                        if (channel) await channel.send({ content: `<@${userId}>`, embeds: [embed] });
                     } catch {}
                 }
             }, ms);
             addInterval(interaction.user.id, { id: uid, message, intervalMs: ms, startedAt: Date.now(), intervalId });
-            await interaction.reply({ content: `🔁 Permanent reminder set! Every **${label}**. Check your DMs!`, ephemeral: true });
+            await interaction.reply({
+                embeds: [
+                    new EmbedBuilder()
+                        .setColor(0x57f287)
+                        .setDescription(`✅ Repeating reminder set every **${label}** — I'll DM you each time.`)
+                ],
+                ephemeral: true
+            });
         }
     }
 };
