@@ -6,58 +6,56 @@ const {
     ButtonStyle,
     ModalBuilder,
     TextInputBuilder,
-    TextInputStyle,
-    Colors
+    TextInputStyle
 } = require("discord.js");
 const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearReminders, MAX_REMINDERS } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
 const { randomUUID } = require("crypto");
 
-function buildSlotBar(total, max) {
-    const filled = "█".repeat(total);
-    const empty = "░".repeat(max - total);
-    return `\`${filled}${empty}\``;
+function slotBar(total, max) {
+    return "`" + "█".repeat(total) + "░".repeat(max - total) + "`";
 }
 
-function buildPanel(userId) {
+function buildPanel(userId, notice = null) {
     const { timers, intervals } = getReminders(userId);
     const total = timers.length + intervals.length;
     const remaining = MAX_REMINDERS - total;
 
-    const slotBar = buildSlotBar(total, MAX_REMINDERS);
+    let desc = `${slotBar(total, MAX_REMINDERS)}  **${total} / ${MAX_REMINDERS}**\n`;
 
-    let desc = `${slotBar}  **${total} / ${MAX_REMINDERS}** slots used\n`;
-    if (total === 0) {
-        desc += "\n**No reminders set.**\nHit **Once** for a one-time ping or **Permanent** for a recurring one.";
+    if (notice) {
+        desc += `\n${notice}\n`;
+    } else if (total === 0) {
+        desc += "\nNo reminders set. Use the buttons below to create one.";
     } else if (remaining === 0) {
-        desc += "\n⚠️ All slots full — clear one to add more.";
+        desc += "\nAll slots are full. Clear one to add more.";
     } else {
         desc += `\n${remaining} slot${remaining !== 1 ? "s" : ""} remaining`;
     }
 
     const embed = new EmbedBuilder()
         .setColor(0x5865f2)
-        .setTitle("⏰  Reminder Panel")
+        .setTitle("Reminders")
         .setDescription(desc)
         .setTimestamp()
         .setFooter({ text: "Klein" });
 
     if (timers.length > 0) {
         embed.addFields({
-            name: "─────  ⏰  One-Time  ─────",
+            name: "One-Time",
             value: timers.map((t, i) => {
                 const ts = Math.floor(t.fireAt / 1000);
-                return `\`${i + 1}\`  **${t.message}**\n　　 ╰ fires <t:${ts}:R>  *(at <t:${ts}:t>)*`;
+                return `\`${i + 1}\`  **${t.message}**\n　╰ fires <t:${ts}:R>`;
             }).join("\n\n")
         });
     }
 
     if (intervals.length > 0) {
         embed.addFields({
-            name: "─────  🔁  Repeating  ─────",
+            name: "Repeating",
             value: intervals.map((iv, i) => {
                 const label = formatTime(String(iv.intervalMs / 1000) + "s");
-                return `\`${timers.length + i + 1}\`  **${iv.message}**\n　　 ╰ every **${label}**`;
+                return `\`${timers.length + i + 1}\`  **${iv.message}**\n　╰ every **${label}**`;
             }).join("\n\n")
         });
     }
@@ -66,24 +64,20 @@ function buildPanel(userId) {
         new ButtonBuilder()
             .setCustomId("remind_once")
             .setLabel("Once")
-            .setEmoji("⏰")
             .setStyle(ButtonStyle.Primary)
             .setDisabled(total >= MAX_REMINDERS),
         new ButtonBuilder()
             .setCustomId("remind_permanent")
             .setLabel("Permanent")
-            .setEmoji("🔁")
             .setStyle(ButtonStyle.Primary)
             .setDisabled(total >= MAX_REMINDERS),
         new ButtonBuilder()
             .setCustomId("remind_list")
             .setLabel("Refresh")
-            .setEmoji("🔄")
             .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
             .setCustomId("remind_clearall")
             .setLabel("Clear All")
-            .setEmoji("🗑️")
             .setStyle(ButtonStyle.Danger)
             .setDisabled(total === 0)
     );
@@ -115,19 +109,20 @@ module.exports = {
             const confirmRow = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                     .setCustomId("remind_clearall_yes")
-                    .setLabel(`✅ Yes, clear all ${total}`)
+                    .setLabel(`Clear all ${total}`)
                     .setStyle(ButtonStyle.Danger),
                 new ButtonBuilder()
                     .setCustomId("remind_clearall_cancel")
-                    .setLabel("❌ Cancel")
+                    .setLabel("Cancel")
                     .setStyle(ButtonStyle.Secondary)
             );
             await interaction.update({
                 embeds: [
                     new EmbedBuilder()
-                        .setTitle("🗑 Clear All Reminders?")
-                        .setDescription(`This will permanently cancel all **${total}** of your active reminder(s). Are you sure?`)
                         .setColor(0xed4245)
+                        .setTitle("Clear All Reminders")
+                        .setDescription(`This will permanently cancel all **${total}** active reminder${total !== 1 ? "s" : ""}. Are you sure?`)
+                        .setFooter({ text: "Klein" })
                 ],
                 components: [confirmRow]
             });
@@ -136,7 +131,7 @@ module.exports = {
 
         if (id === "remind_clearall_yes") {
             clearReminders(interaction.user.id);
-            await interaction.update(buildPanel(interaction.user.id));
+            await interaction.update(buildPanel(interaction.user.id, "All reminders cleared."));
             return;
         }
 
@@ -149,7 +144,7 @@ module.exports = {
             const type = id === "remind_once" ? "once" : "permanent";
             const modal = new ModalBuilder()
                 .setCustomId(`remind_modal_${type}`)
-                .setTitle(type === "once" ? "⏰ One-Time Reminder" : "🔁 Permanent Reminder");
+                .setTitle(type === "once" ? "One-Time Reminder" : "Permanent Reminder");
 
             modal.addComponents(
                 new ActionRowBuilder().addComponents(
@@ -181,76 +176,54 @@ module.exports = {
         const ms = parseTime(timeStr);
 
         if (!ms) {
-            return interaction.reply({ content: "Invalid time format. Use `10s`, `5m`, `2h`, or `1d`.", ephemeral: true });
+            await interaction.reply({ content: "Invalid time format. Use `10s`, `5m`, `2h`, or `1d`.", ephemeral: true });
+            return;
         }
 
         if (countReminders(interaction.user.id) >= MAX_REMINDERS) {
-            return interaction.reply({ content: `You've hit the **${MAX_REMINDERS} reminder** limit. Clear some first.`, ephemeral: true });
+            await interaction.reply({ content: `You've reached the **${MAX_REMINDERS} reminder** limit. Clear some first.`, ephemeral: true });
+            return;
         }
 
         const uid = randomUUID();
         const label = formatTime(timeStr);
+        const userId = interaction.user.id;
+        const channelId = interaction.channelId;
+
+        async function sendReminder(client, isOnce) {
+            const embed = new EmbedBuilder()
+                .setColor(0x5865f2)
+                .setTitle(isOnce ? "Reminder" : "Reminder")
+                .setDescription(`**${message}**`)
+                .addFields({ name: "Type", value: isOnce ? "One-time" : `Repeating — every ${label}`, inline: true })
+                .setTimestamp()
+                .setFooter({ text: "Klein" });
+
+            try {
+                const user = await client.users.fetch(userId);
+                await user.send({ embeds: [embed] });
+            } catch {
+                try {
+                    const channel = await client.channels.fetch(channelId).catch(() => null);
+                    if (channel) await channel.send({ content: `<@${userId}>`, embeds: [embed] });
+                } catch {}
+            }
+        }
 
         if (type === "once") {
             const fireAt = Date.now() + ms;
-            const userId = interaction.user.id;
-            const channelId = interaction.channelId;
             const timerId = setTimeout(async () => {
-                const embed = new EmbedBuilder()
-                    .setColor(0x5865f2)
-                    .setTitle("⏰ Reminder")
-                    .setDescription(`> ${message}`)
-                    .setFooter({ text: "Klein • One-time reminder" })
-                    .setTimestamp();
-                try {
-                    const user = await interaction.client.users.fetch(userId);
-                    await user.send({ embeds: [embed] });
-                } catch {
-                    try {
-                        const channel = await interaction.client.channels.fetch(channelId).catch(() => null);
-                        if (channel) await channel.send({ content: `<@${userId}>`, embeds: [embed] });
-                    } catch {}
-                }
+                await sendReminder(interaction.client, true);
                 removeTimer(userId, uid);
             }, ms);
-            addTimer(interaction.user.id, { id: uid, message, fireAt, timerId });
-            await interaction.reply({
-                embeds: [
-                    new EmbedBuilder()
-                        .setColor(0x57f287)
-                        .setDescription(`✅ Reminder set for **${label}** — I'll DM you when it's time.`)
-                ],
-                ephemeral: true
-            });
+            addTimer(userId, { id: uid, message, fireAt, timerId });
+            await interaction.reply(buildPanel(userId, `Reminder set — I'll DM you in **${label}**.`));
         } else {
-            const userId = interaction.user.id;
-            const channelId = interaction.channelId;
             const intervalId = setInterval(async () => {
-                const embed = new EmbedBuilder()
-                    .setColor(0xfee75c)
-                    .setTitle("🔔 Reminder")
-                    .setDescription(`> ${message}`)
-                    .setFooter({ text: "Klein • Repeating reminder" })
-                    .setTimestamp();
-                try {
-                    const user = await interaction.client.users.fetch(userId);
-                    await user.send({ embeds: [embed] });
-                } catch {
-                    try {
-                        const channel = await interaction.client.channels.fetch(channelId).catch(() => null);
-                        if (channel) await channel.send({ content: `<@${userId}>`, embeds: [embed] });
-                    } catch {}
-                }
+                await sendReminder(interaction.client, false);
             }, ms);
-            addInterval(interaction.user.id, { id: uid, message, intervalMs: ms, startedAt: Date.now(), intervalId });
-            await interaction.reply({
-                embeds: [
-                    new EmbedBuilder()
-                        .setColor(0x57f287)
-                        .setDescription(`✅ Repeating reminder set every **${label}** — I'll DM you each time.`)
-                ],
-                ephemeral: true
-            });
+            addInterval(userId, { id: uid, message, intervalMs: ms, startedAt: Date.now(), intervalId });
+            await interaction.reply(buildPanel(userId, `Repeating reminder set — every **${label}**, I'll DM you.`));
         }
     }
 };
