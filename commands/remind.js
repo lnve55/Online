@@ -6,7 +6,8 @@ const {
     ButtonStyle,
     ModalBuilder,
     TextInputBuilder,
-    TextInputStyle
+    TextInputStyle,
+    MessageFlags
 } = require("discord.js");
 const { addTimer, addInterval, removeTimer, countReminders, getReminders, clearReminders, MAX_REMINDERS } = require("../utils/reminders");
 const { parseTime, formatTime } = require("../utils/parseTime");
@@ -82,7 +83,7 @@ function buildPanel(userId, notice = null) {
             .setDisabled(total === 0)
     );
 
-    return { embeds: [embed], components: [row], ephemeral: true };
+    return { embeds: [embed], components: [row], flags: MessageFlags.Ephemeral };
 }
 
 module.exports = {
@@ -170,18 +171,22 @@ module.exports = {
     },
 
     async handleModal(interaction) {
+        // Acknowledge FIRST — if another bot instance already claimed this interaction,
+        // this will throw and we exit before ever setting a timer (prevents double DMs).
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
         const type = interaction.customId.replace("remind_modal_", "");
         const timeStr = interaction.fields.getTextInputValue("modal_time");
         const message = interaction.fields.getTextInputValue("modal_message");
         const ms = parseTime(timeStr);
 
         if (!ms) {
-            await interaction.reply({ content: "Invalid time format. Use `10s`, `5m`, `2h`, or `1d`.", ephemeral: true });
+            await interaction.editReply({ content: "Invalid time format. Use `10s`, `5m`, `2h`, or `1d`." });
             return;
         }
 
         if (countReminders(interaction.user.id) >= MAX_REMINDERS) {
-            await interaction.reply({ content: `You've reached the **${MAX_REMINDERS} reminder** limit. Clear some first.`, ephemeral: true });
+            await interaction.editReply({ content: `You've reached the **${MAX_REMINDERS} reminder** limit. Clear some first.` });
             return;
         }
 
@@ -193,7 +198,7 @@ module.exports = {
         async function sendReminder(client, isOnce) {
             const embed = new EmbedBuilder()
                 .setColor(0x5865f2)
-                .setTitle(isOnce ? "Reminder" : "Reminder")
+                .setTitle("Reminder")
                 .setDescription(`**${message}**`)
                 .addFields({ name: "Type", value: isOnce ? "One-time" : `Repeating — every ${label}`, inline: true })
                 .setTimestamp()
@@ -217,13 +222,13 @@ module.exports = {
                 removeTimer(userId, uid);
             }, ms);
             addTimer(userId, { id: uid, message, fireAt, timerId });
-            await interaction.reply(buildPanel(userId, `Reminder set — I'll DM you in **${label}**.`));
+            await interaction.editReply(buildPanel(userId, `Reminder set — I'll DM you in **${label}**.`));
         } else {
             const intervalId = setInterval(async () => {
                 await sendReminder(interaction.client, false);
             }, ms);
             addInterval(userId, { id: uid, message, intervalMs: ms, startedAt: Date.now(), intervalId });
-            await interaction.reply(buildPanel(userId, `Repeating reminder set — every **${label}**, I'll DM you.`));
+            await interaction.editReply(buildPanel(userId, `Repeating reminder set — every **${label}**, I'll DM you.`));
         }
     }
 };
