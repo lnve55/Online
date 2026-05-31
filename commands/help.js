@@ -20,6 +20,7 @@ module.exports = {
                 {
                     name: "Utility",
                     value: [
+                        "`/invite` — Get a link to add Klein to another server",
                         "`/stats` — Bot uptime, servers, memory and versions",
                         "`/ping` — Check bot latency",
                         "`/serverinfo` — Show server details",

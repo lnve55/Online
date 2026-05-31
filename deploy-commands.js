@@ -11,7 +11,7 @@ if (!token || !clientId) {
     process.exit(1);
 }
 
-const register = ["help", "remind", "ping", "serverinfo", "userinfo", "avatar", "purge", "poll", "timezone", "stats"];
+const register = ["help", "remind", "ping", "serverinfo", "userinfo", "avatar", "purge", "poll", "timezone", "stats", "invite"];
 const commands = register.map(name => {
     const command = require(path.join(__dirname, "commands", name));
     return command.data.toJSON();
@@ -22,13 +22,14 @@ const rest = new REST({ version: "10" }).setToken(token);
 (async () => {
     try {
         console.log(`Registering ${commands.length} slash command(s)...`);
+
         if (guildId) {
             await rest.put(Routes.applicationGuildCommands(clientId, guildId), { body: commands });
-            console.log(`Commands registered to guild ${guildId} (instant).`);
-        } else {
-            await rest.put(Routes.applicationCommands(clientId), { body: commands });
-            console.log("Commands registered globally (may take up to 1 hour).");
+            console.log(`Registered to guild ${guildId} (instant).`);
         }
+
+        await rest.put(Routes.applicationCommands(clientId), { body: commands });
+        console.log("Registered globally (active in all servers within ~1 hour).");
     } catch (err) {
         console.error(err);
     }
