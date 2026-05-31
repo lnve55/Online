@@ -20,6 +20,7 @@ module.exports = {
                 {
                     name: "Utility",
                     value: [
+                        "`/stats` — Bot uptime, servers, memory and versions",
                         "`/ping` — Check bot latency",
                         "`/serverinfo` — Show server details",
                         "`/userinfo [user]` — Show a user's profile",
