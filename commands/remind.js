@@ -168,24 +168,38 @@ module.exports = {
 
         if (type === "once") {
             const fireAt = Date.now() + ms;
+            const userId = interaction.user.id;
+            const channelId = interaction.channelId;
             const timerId = setTimeout(async () => {
                 try {
-                    const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
-                    if (channel) await channel.send(`⏰ <@${interaction.user.id}> Reminder: **${message}**`);
-                } catch {}
-                removeTimer(interaction.user.id, uid);
+                    const user = await interaction.client.users.fetch(userId);
+                    await user.send(`⏰ Reminder: **${message}**`);
+                } catch {
+                    try {
+                        const channel = await interaction.client.channels.fetch(channelId).catch(() => null);
+                        if (channel) await channel.send(`⏰ <@${userId}> Reminder: **${message}**`);
+                    } catch {}
+                }
+                removeTimer(userId, uid);
             }, ms);
             addTimer(interaction.user.id, { id: uid, message, fireAt, timerId });
-            await interaction.reply({ content: `Got it! I'll remind you in **${label}**.`, ephemeral: true });
+            await interaction.reply({ content: `Got it! I'll remind you in **${label}**. Check your DMs!`, ephemeral: true });
         } else {
+            const userId = interaction.user.id;
+            const channelId = interaction.channelId;
             const intervalId = setInterval(async () => {
                 try {
-                    const channel = interaction.channel ?? await interaction.client.channels.fetch(interaction.channelId).catch(() => null);
-                    if (channel) await channel.send(`🔔 <@${interaction.user.id}> Reminder: **${message}**`);
-                } catch {}
+                    const user = await interaction.client.users.fetch(userId);
+                    await user.send(`🔔 Reminder: **${message}**`);
+                } catch {
+                    try {
+                        const channel = await interaction.client.channels.fetch(channelId).catch(() => null);
+                        if (channel) await channel.send(`🔔 <@${userId}> Reminder: **${message}**`);
+                    } catch {}
+                }
             }, ms);
             addInterval(interaction.user.id, { id: uid, message, intervalMs: ms, startedAt: Date.now(), intervalId });
-            await interaction.reply({ content: `🔁 Permanent reminder set! Every **${label}**.`, ephemeral: true });
+            await interaction.reply({ content: `🔁 Permanent reminder set! Every **${label}**. Check your DMs!`, ephemeral: true });
         }
     }
 };
